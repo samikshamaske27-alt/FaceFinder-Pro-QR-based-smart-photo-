@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | FaceFinder Pro</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="login-wrapper">
+    <div class="login-card">
+        <a href="index.html" class="login-brand">FaceFinder Pro</a>
+        <p class="login-sub" id="loginSubtitle">Sign in to manage event albums & QR passes</p>
+
+        <div class="auth-tabs">
+            <button id="tabBtnLogin" class="auth-tab active" onclick="setMode('login')">Login</button>
+            <button id="tabBtnSignup" class="auth-tab" onclick="setMode('signup')">Create Account</button>
+        </div>
+
+        <div id="errorBox" class="error-banner"></div>
+
+        <form onsubmit="submitLoginForm(event)">
+            <div class="form-group" id="nameGroup" style="display:none;">
+                <label>Full Name</label>
+                <input type="text" id="fullName" placeholder="e.g. Ashit Nagdeote">
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="emailInput" required placeholder="you@example.com">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="passwordInput" required minlength="4" placeholder="••••••••">
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary w-full">Login to Dashboard</button>
+        </form>
+
+        <div class="demo-login-box">
+            <button onclick="instantDemoAccess()" class="btn btn-dark w-full btn-sm">1-Click Instant Demo Login</button>
+        </div>
+
+        <a href="index.html" class="back-link">← Back to Home</a>
+    </div>
+</div>
+
+<script>
+    let mode = 'login';
+
+    if (localStorage.getItem('facefinder_active_user')) {
+        window.location.href = 'index.html';
+    }
+
+    function setMode(newMode) {
+        mode = newMode;
+        document.getElementById('tabBtnLogin').classList.toggle('active', mode === 'login');
+        document.getElementById('tabBtnSignup').classList.toggle('active', mode === 'signup');
+        document.getElementById('nameGroup').style.display = mode === 'signup' ? 'block' : 'none';
+        document.getElementById('submitBtn').innerText = mode === 'login' ? 'Login to Dashboard' : 'Create Account & Enter';
+        document.getElementById('loginSubtitle').innerText = mode === 'login'
+            ? 'Sign in to manage event albums & QR passes'
+            : 'Create your free organizer account';
+        document.getElementById('errorBox').style.display = 'none';
+    }
+
+    function showError(msg) {
+        const box = document.getElementById('errorBox');
+        box.innerText = msg;
+        box.style.display = 'block';
+    }
+
+    function submitLoginForm(e) {
+        e.preventDefault();
+        const email = document.getElementById('emailInput').value.trim().toLowerCase();
+        const password = document.getElementById('passwordInput').value.trim();
+        const usersDB = JSON.parse(localStorage.getItem('facefinder_users_db') || '{}');
+
+        let activeUser = null;
+
+        if (mode === 'signup') {
+            const name = document.getElementById('fullName').value.trim() || email.split('@')[0];
+            if (usersDB[email]) {
+                showError("Yeh email pehle se registered hai. Login tab use karein.");
+                return;
+            }
+            usersDB[email] = { name, email, password };
+            localStorage.setItem('facefinder_users_db', JSON.stringify(usersDB));
+            activeUser = { name, email };
+        } else {
+            if (usersDB[email]) {
+                if (usersDB[email].password !== password) {
+                    showError("Galat password! Dubara check karein.");
+                    return;
+                }
+                activeUser = { name: usersDB[email].name, email };
+            } else {
+                const name = email.split('@')[0];
+                usersDB[email] = { name, email, password };
+                localStorage.setItem('facefinder_users_db', JSON.stringify(usersDB));
+                activeUser = { name, email };
+            }
+        }
+
+        localStorage.setItem('facefinder_active_user', JSON.stringify(activeUser));
+        window.location.href = 'index.html';
+    }
+
+    function instantDemoAccess() {
+        const demoUser = { name: 'Guest Organizer', email: 'demo@facefinder.pro' };
+        localStorage.setItem('facefinder_active_user', JSON.stringify(demoUser));
+        window.location.href = 'index.html';
+    }
+</script>
+
+</body>
+</html>

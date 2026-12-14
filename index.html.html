@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceFinder Pro | Event Photo Recognition & QR Pass</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<header>
+    <a href="index.html" class="brand">FaceFinder Pro</a>
+
+    <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#workspace">Face Scanner</a></li>
+        <li><a href="#workspace">QR Pass</a></li>
+    </ul>
+
+    <div class="nav-actions">
+        <a id="btnOpenLogin" href="login.html" class="btn btn-dark">Login</a>
+
+        <div id="userProfileBox" class="profile-dropdown-wrapper">
+            <button type="button" class="profile-trigger" onclick="toggleProfileMenu(event)">
+                <span class="dot-online">●</span>
+                <span id="displayUserName">User</span>
+                <span class="caret">▼</span>
+            </button>
+
+            <div id="profileDropdownMenu" class="profile-menu">
+                <div class="profile-menu-email" id="displayUserEmail">user@example.com</div>
+                <button type="button" onclick="logoutUser()" class="profile-logout-item">Logout</button>
+            </div>
+        </div>
+
+        <a href="#workspace" class="btn btn-primary">Start Scan</a>
+    </div>
+</header>
+
+<div class="container">
+    <section class="hero">
+        <div>
+            <h1>Find Your Event Photos Instantly with Face Recognition</h1>
+            <p>
+                Scan the QR code to open the event portal on mobile, upload event photos, and scan your face to download your personal HD photos in a single ZIP file.
+            </p>
+            <div class="hero-btns">
+                <a href="#workspace" onclick="handleProtectedAction(startWebcam)" class="btn btn-primary">Scan Face & Find Photos</a>
+                <button onclick="handleProtectedAction(triggerFolderUpload)" class="btn btn-dark">Upload Event Photos (<span id="heroCount">0</span>)</button>
+            </div>
+            <div class="auth-hint" id="authHintText">Login required to upload photos & generate QR Pass</div>
+        </div>
+
+        <div class="mockup-window">
+            <div class="window-topbar">
+                <div class="dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                </div>
+                <div class="url-bar" id="previewUrlBar">harmonious-platypus-f0491a.netlify.app</div>
+                <div class="live-tag">● ACTIVE</div>
+            </div>
+
+            <div class="mockup-body">
+                <!-- AUTOMATIC WEBSITE QR CODE CARD -->
+                <div class="status-card-preview" style="align-items:center; gap:16px;">
+                    <div id="websiteQrCanvas" style="background:#fff; padding:6px; border-radius:8px; flex-shrink:0;"></div>
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase;">Scan to Open Website</div>
+                        <div style="font-size:1rem; font-weight:700; margin:2px 0;">Instant Mobile Access QR</div>
+                        <div id="websiteQrUrlText" style="font-size:0.74rem; color:var(--muted); margin-bottom:10px; word-break:break-all;">https://harmonious-platypus-f0491a.netlify.app/</div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button onclick="downloadWebsiteQR()" class="btn btn-primary btn-xs">Download Website QR</button>
+                            <button onclick="copyWebsiteLink()" class="btn btn-dark btn-xs">Copy URL</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="status-card-preview">
+                    <div>
+                        <div class="muted-xs">Session Status</div>
+                        <div class="status-green" id="previewMatchText">Ready for Scan</div>
+                    </div>
+                    <button onclick="handleProtectedAction(triggerFolderUpload)" class="btn btn-dark btn-sm">+ Upload Folder</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="features-strip">
+        <div class="feature-box">
+            <h4>Account & Session Lock</h4>
+            <p>Secure Login & Signup protection</p>
+        </div>
+        <div class="feature-box">
+            <h4>Group Photo Detection</h4>
+            <p>Detects multiple faces in crowded shots</p>
+        </div>
+        <div class="feature-box">
+            <h4>Auto QR Website Pass</h4>
+            <p>Scan QR on any phone to open website</p>
+        </div>
+        <div class="feature-box">
+            <h4>1-Click ZIP Download</h4>
+            <p>Download all matched HD photos together</p>
+        </div>
+    </section>
+
+    <section id="workspace" class="workspace">
+        <div class="workspace-header">
+            <div>
+                <h2>Live Face Scanner & QR Generator</h2>
+                <p id="statusText" class="muted-sm">Upload event photos to generate your Event QR Code and scan your face.</p>
+            </div>
+            <div class="header-btns">
+                <button onclick="handleProtectedAction(triggerFolderUpload)" class="btn btn-primary">Upload Photos (<span id="totalIndexed">0</span>)</button>
+                <button onclick="resetWorkspace()" class="btn btn-dark">Clear All</button>
+                <input type="file" id="folderInput" accept="image/*" multiple hidden onchange="handleBulkUpload(this.files)">
+            </div>
+        </div>
+
+        <div class="workspace-grid">
+            <div class="panel-box">
+                <div class="panel-top">
+                    <strong>Live Face Scanner</strong>
+                    <button onclick="handleProtectedAction(startWebcam)" class="btn btn-dark btn-xs">Start Cam</button>
+                </div>
+
+                <div class="live-cam-box">
+                    <video id="webcamVideo" autoplay playsinline></video>
+                    <div class="scan-ring"></div>
+                </div>
+
+                <button onclick="handleProtectedAction(scanFromWebcam)" class="btn btn-primary w-full mb-8">Scan My Face & Find Photos</button>
+                <button onclick="handleProtectedAction(triggerSelfieUpload)" class="btn btn-dark w-full">Or Upload 1 Selfie Photo</button>
+                <input type="file" id="selfieInput" accept="image/*" hidden onchange="scanFromSelfie(this.files[0])">
+
+                <div class="slider-box">
+                    <label>Match Strictness: <strong id="threshLabel">0.52</strong></label>
+                    <input type="range" id="thresholdSlider" min="0.40" max="0.64" step="0.02" value="0.52" oninput="updateThresholdLabel(this.value)">
+                </div>
+
+                <div id="qrPassContainer" class="qr-box-card">
+                    <div id="qrcodeCanvas"></div>
+                    <div class="qr-info">
+                        <div id="qrBadgeTitle" class="qr-badge">EVENT GALLERY QR</div>
+                        <div id="qrMainStat" class="qr-stat">0 Photos Ready</div>
+                        <div id="qrOwnerText" class="qr-owner">ID: #FF-0000</div>
+                        <button onclick="downloadQRImage()" class="btn btn-primary btn-xs w-full">Download QR PNG</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="gallery-top">
+                    <strong id="galleryTitle">Uploaded Photos (0)</strong>
+                    <div class="gallery-actions">
+                        <button id="btnShowAll" onclick="renderGallery(indexedPhotos, false)" class="btn btn-dark btn-xs" style="display:none;">Show All</button>
+                        <button id="btnDownloadZip" onclick="downloadMatchedAsZip()" class="btn btn-success btn-xs" style="display:none;">Download All as ZIP</button>
+                    </div>
+                </div>
+
+                <div id="resultsGrid" class="photo-grid">
+                    <div class="empty-msg">
+                        Pehle upar <strong>"Login"</strong> par click karke login karein, phir <strong>"Upload Event Photos"</strong> par click karke photos select karein.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
